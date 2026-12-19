@@ -193,6 +193,21 @@ container. The Node child runs inside that sandbox. CI imports/extracts the bund
 and tests its contents; **installed Flatpak sandbox behavior still needs the
 manual check below**.
 
+### Verified builds — 19 December 2026
+
+| Platform | Automated installer and runtime checks |
+| --- | --- |
+| macOS arm64 | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50519588229/job/155882080641) |
+| macOS Intel | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50519588229/job/155882080659) |
+| Linux DEB, RPM, AppImage, Flatpak | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50520635444) |
+| Windows x64 MSI | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50524924152) |
+
+These are artifact-only builds of 0.1.44-beta. No release has been published by
+this setup work. Local macOS builds with and without embedded credentials were
+also produced and their packaged server/resources checked. The Mac app has been
+smoke-tested by the user. Real-account playback and installed Flatpak sandbox
+checks remain manual; the CI checks do not establish those results.
+
 Before describing a release as fully tested, manually verify on each OS:
 
 - Install and launch the actual package; official Nuvio can remain installed.
