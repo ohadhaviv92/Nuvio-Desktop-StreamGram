@@ -77,6 +77,10 @@ def prepare(target):
                 if not (member.isfile() or member.isdir()):
                     raise ValueError('Server archive contains a link or special file')
             archive.extractall(app, filter='data')
+        # Gradle/Ant excludes VCS metadata during resource copying. It is not a
+        # runtime dependency; omit it before generating the resource inventory.
+        for metadata_file in app.rglob('.gitattributes'):
+            metadata_file.unlink()
         metadata = json.loads((app / 'streamgram-release.json').read_text())
         for key in ('version', 'commit'):
             if metadata[key] != versions['streamgram'][key]:

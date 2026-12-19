@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create the allowlisted StreamGram environment bundled in the IPA."""
+"""Create the allowlisted StreamGram environment bundled in the desktop app."""
 import json
 import os
 from pathlib import Path

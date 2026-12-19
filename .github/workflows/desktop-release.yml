@@ -694,17 +694,10 @@ jobs:
 
         chmod +x "${appimagetool_path}"
 
-        repo_owner="${GITHUB_REPOSITORY%%/*}"
-        repo_name="${GITHUB_REPOSITORY#*/}"
-        update_information="gh-releases-zsync|${repo_owner}|${repo_name}|latest|NuvioStreamGram-Linux-x86_64-*${{ needs.metadata.outputs.suffix }}.AppImage.zsync"
 
         export APPIMAGETOOL="${appimagetool_path}"
         export APPIMAGE_WEBSITE_URL="https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram"
 
-        if [[ "${{ needs.metadata.outputs.mode }}" == "publish" ]]; then
-          export UPDATE_INFORMATION="${update_information}"
-          export APPIMAGE_UPDATE_INFORMATION="${update_information}"
-        fi
 
         ./gradlew \
           :composeApp:packageReleaseAppImage \
@@ -744,18 +737,6 @@ jobs:
         if [[ ! -x "${appimage_path}" ]]; then
           echo "Expected AppImage to be executable: ${appimage_path}" >&2
           exit 1
-        fi
-        if [[ "${{ needs.metadata.outputs.mode }}" == "publish" ]]; then
-          if [[ ! -f "${zsync_path}" ]]; then
-            echo "Expected AppImage zsync metadata was not produced in publish mode: ${zsync_path}" >&2
-            exit 1
-          fi
-          update_info="$("./${appimage_path}" --appimage-updateinformation 2>/dev/null || true)"
-          if [[ -z "${update_info}" ]]; then
-            echo "AppImage update information is missing in publish mode." >&2
-            exit 1
-          fi
-          printf 'AppImage update information: %s\n' "${update_info}"
         fi
 
         ls -lh "${appimage_path}"

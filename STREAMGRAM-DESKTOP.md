@@ -45,7 +45,9 @@ not copied into app logs. The private status file contains account IDs/manifest
 URLs and must remain private along with session data.
 
 Update discovery points to this fork and preserves architecture, Linux package
-format, and credential variant. Flatpak follows upstream's manual/store-managed
+format, and credential variant. AppImage updates use Nuvio’s in-app updater;
+external AppImageUpdate discovery metadata is omitted to avoid mixing credential
+variants. Flatpak follows upstream's manual/store-managed
 update behavior. Configured and unconfigured packages share one installation
 identity: users can switch variants deliberately by installing the other package.
 
@@ -158,7 +160,8 @@ selection, conflicts, parent exit, crashes, restart and configuration persistenc
 Synthetic accounts are not real Telegram sessions.
 
 Every CI package is extracted, its bundled resource checksums and credential
-variant are verified, and the **server inside the package** is exercised. The
+variant are verified (macOS Node is compared against the pinned input after
+normalizing signatures on temporary copies), and the **server inside the package** is exercised. The
 packaged desktop launcher is also run with `--streamgram-smoke <temporary-data>`
 to check the Kotlin host can locate, start and stop its bundled child without
 opening the app UI or touching normal user settings.
