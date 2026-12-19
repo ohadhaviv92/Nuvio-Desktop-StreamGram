@@ -229,6 +229,24 @@ jobs:
           --no-configuration-cache `
           --no-daemon `
           --stacktrace
+    - name: Show MSI packaging diagnostics
+      if: failure()
+      shell: pwsh
+      run: |
+        Get-ChildItem composeApp/build/compose/logs -Recurse -File -ErrorAction SilentlyContinue |
+          Where-Object { $_.Name -match 'jpackage.*-(out|err)\.txt$' } |
+          ForEach-Object {
+            Write-Output "--- $($_.Name) ---"
+            Get-Content $_.FullName -Tail 160
+          }
+    - name: Upload MSI packaging diagnostics
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: windows-packaging-diagnostics
+        path: composeApp/build/compose/logs/**
+        if-no-files-found: ignore
+        retention-days: 7
     - name: Verify MSI
       shell: pwsh
       env:
