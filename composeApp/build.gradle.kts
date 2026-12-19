@@ -1636,6 +1636,8 @@ compose.desktop {
 tasks.matching {
     it.name in setOf("createDistributable", "createReleaseDistributable", "createDistributableImpl", "createReleaseDistributableImpl")
 }.configureEach {
+    // Track external resources explicitly: switching variants must invalidate the app image.
+    inputs.dir(streamGramPrepared).withPropertyName("streamGramRuntimeResources")
     doLast {
         if (!isWindowsHost) {
             val appImages = layout.buildDirectory.dir("compose/binaries").get().asFile
