@@ -161,6 +161,7 @@ jobs:
     needs: metadata
     runs-on: windows-2022
     env:
+      NUVIO_WINDOWS_DIST_DIR: D:/nuvio-sg-dist
       WEBVIEW2_VERSION: 1.0.4078.44
       RELEASE_VERSION: ${{ needs.metadata.outputs.asset_version }}
     steps:
@@ -225,6 +226,7 @@ jobs:
         & .\gradlew.bat `
           :composeApp:packageReleaseMsi `
           "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT" `
+          "-Pnuvio.desktop.distDir=$env:NUVIO_WINDOWS_DIST_DIR" `
           "-Pcompose.desktop.packaging.checkJdkVendor=false" `
           --no-configuration-cache `
           --no-daemon `

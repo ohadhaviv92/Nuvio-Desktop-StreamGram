@@ -80,6 +80,11 @@ python3 scripts/test-streamgram-desktop.py
 # Linux: :composeApp:packageReleaseDeb / packageReleaseRpm / packageReleaseAppImage
 ```
 
+Windows CI stages installers in `D:/nuvio-sg-dist` to keep WiX input paths below
+its path-length limit. Local Windows builds in a long checkout can use
+`-- -Pnuvio.desktop.distDir=C:/nuvio-sg-dist` with the build helper. Published MSIs
+still appear under `composeApp/build/compose/release-msis`.
+
 The preparation target can be explicitly selected with `--target darwin-arm64`,
 `darwin-x64`, `win-x64`, or `linux-x64`. Each build runner must match its target.
 Resources are staged under `build/streamgram-desktop/<target>/streamgram` and

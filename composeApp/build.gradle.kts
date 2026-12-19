@@ -482,6 +482,12 @@ val desktopReleaseVersionCode = (
     ?.toIntOrNull()
     ?: 1
 val desktopReleasePackageVersion = jpackageCompatibleVersion(desktopReleaseVersionName)
+// WiX 3 cannot read deeply nested dependency paths under a long checkout root.
+// CI uses a short staging directory; published assets keep their normal location.
+val desktopDistributionsRoot = providers.gradleProperty("nuvio.desktop.distDir").orNull
+    ?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+    ?: layout.buildDirectory.dir("compose/binaries").get().asFile
+
 val streamGramAssetSuffix = if (System.getenv("STREAMGRAM_BUNDLE_CREDENTIALS") == "1") "-configured" else ""
 val windowsMsiUpgradeUuid = "0f024db0-ffcb-45c4-ab44-1f26660c3da7"
 val iosDistribution = (
@@ -1556,6 +1562,7 @@ compose.desktop {
         )
 
         nativeDistributions {
+            outputBaseDir.set(desktopDistributionsRoot)
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             packageName = "NuvioStreamGram"
             packageVersion = desktopReleasePackageVersion
@@ -1711,7 +1718,7 @@ fun publishWindowsMsiOutput(release: Boolean) {
     if (!isWindowsHost) return
 
     val distributionName = if (release) "main-release" else "main"
-    val outputDir = layout.buildDirectory.dir("compose/binaries/$distributionName/msi").get().asFile
+    val outputDir = desktopDistributionsRoot.resolve("$distributionName/msi")
     val finalMsi = outputDir.resolve("NuvioStreamGram-Windows-$windowsPlayerBridgeArch-$desktopReleaseVersionName$streamGramAssetSuffix.msi")
     val defaultMsi = outputDir.resolve("NuvioStreamGram-$desktopReleasePackageVersion.msi")
     val sourceMsi = defaultMsi.takeIf { it.exists() }
