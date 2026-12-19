@@ -135,6 +135,7 @@ private fun watchPartyRow(onClick: () -> Unit): (() -> Unit)? {
 private fun SettingsPage.isEnabledByPolicy(): Boolean =
     when (this) {
         SettingsPage.SupportersContributors -> AppFeaturePolicy.supportersContributorsPageEnabled
+        SettingsPage.StreamGram -> com.nuvio.app.features.streamgram.EmbeddedStreamGramRegistry.state.value.supported
         SettingsPage.PlaybackP2p -> P2pSettingsRepository.isVisible
         SettingsPage.Usenet, SettingsPage.UsenetSorting, SettingsPage.UsenetDiagnostics, SettingsPage.UsenetStats ->
             UsenetRepository.isSupported
@@ -825,6 +826,7 @@ private fun MobileSettingsScreen(
                     onCatalogsClick = onCatalogsClick,
                     onCollectionsClick = onCollectionsClick,
                 )
+                SettingsPage.StreamGram -> streamGramSettingsContent(isTablet = false)
                 SettingsPage.Usenet -> usenetSettingsContent(
                     isTablet = false,
                     onSortingClick = { onPageChange(SettingsPage.UsenetSorting) },
@@ -868,6 +870,7 @@ private fun MobileSettingsScreen(
                     onMdbListClick = { onPageChange(SettingsPage.MdbListRatings) },
                     onDebridClick = { onPageChange(SettingsPage.Debrid) },
                     onUsenetClick = { onPageChange(SettingsPage.Usenet) },
+                    onStreamGramClick = { onPageChange(SettingsPage.StreamGram) },
                 )
                 SettingsPage.TmdbEnrichment -> tmdbSettingsContent(
                     isTablet = false,
@@ -1279,6 +1282,7 @@ private fun TabletSettingsScreen(
                             onCatalogsClick = { openInlinePage(SettingsPage.Catalogs) },
                             onCollectionsClick = onCollectionsClick,
                         )
+                        SettingsPage.StreamGram -> streamGramSettingsContent(isTablet = true)
                         SettingsPage.Usenet -> usenetSettingsContent(
                             isTablet = true,
                             onSortingClick = { openInlinePage(SettingsPage.UsenetSorting) },
@@ -1322,6 +1326,7 @@ private fun TabletSettingsScreen(
                             onMdbListClick = { onPageChange(SettingsPage.MdbListRatings) },
                             onDebridClick = { onPageChange(SettingsPage.Debrid) },
                             onUsenetClick = { onPageChange(SettingsPage.Usenet) },
+                    onStreamGramClick = { onPageChange(SettingsPage.StreamGram) },
                         )
                         SettingsPage.TmdbEnrichment -> tmdbSettingsContent(
                             isTablet = true,

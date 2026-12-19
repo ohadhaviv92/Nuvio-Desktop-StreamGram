@@ -61,6 +61,25 @@ private const val MacosDarkAquaAppearance = "NSAppearanceNameDarkAqua"
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
+    if (args.size == 2 && args[0] == "--streamgram-smoke") {
+        System.setProperty("nuvio.streamgram.smokeDataDir", java.nio.file.Paths.get(args[1]).toAbsolutePath().toString())
+        com.nuvio.app.features.streamgram.DesktopStreamGramHost.initialize()
+        try {
+            com.nuvio.app.features.streamgram.DesktopStreamGramHost.setEnabled(true)
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeout(65_000) {
+                    val state = com.nuvio.app.features.streamgram.EmbeddedStreamGramRegistry.state
+                    while (state.value.phase !in listOf("running", "failed")) kotlinx.coroutines.delay(100)
+                    check(state.value.phase == "running") { state.value.error ?: "StreamGram startup failed" }
+                }
+            }
+            println("Packaged desktop host started StreamGram successfully.")
+        } finally {
+            com.nuvio.app.features.streamgram.DesktopStreamGramHost.shutdown()
+        }
+        return
+    }
+    com.nuvio.app.features.streamgram.configureStreamGramLogging()
     // On Linux, initialize GTK BEFORE AWT/Compose/Skia to prevent GdkDisplayManager
     // type registration conflict (Skiko partially loads GDK without full GTK init).
     if (System.getProperty("os.name", "").lowercase().contains("linux")) {
@@ -81,6 +100,7 @@ fun main(args: Array<String>) {
     AppIconRepository.ensureLoaded()
     AutoSyncPreferencesDesktop.initialize()
     DiscordPresenceManager.start()
+    com.nuvio.app.features.streamgram.DesktopStreamGramHost.initialize()
 
     application {
         val appIconState by AppIconRepository.state.collectAsState()
@@ -114,6 +134,7 @@ fun main(args: Array<String>) {
         )
         val fullscreenController = remember { DesktopAppFullscreenController(windowedPlacement) }
         val closeApplication = {
+            com.nuvio.app.features.streamgram.DesktopStreamGramHost.shutdown()
             P2pStreamingEngine.shutdown()
             DiscordPresenceManager.shutdown()
             SentryInitializer.close()
@@ -122,7 +143,7 @@ fun main(args: Array<String>) {
 
         SwingWindow(
             onCloseRequest = closeApplication,
-            title = if (smokePlayerUrl == null) "Nuvio" else "Nuvio Player Smoke",
+            title = if (smokePlayerUrl == null) "Nuvio StreamGram" else "Nuvio StreamGram Player Smoke",
             state = windowState,
             icon = remember(appIconState.selected) { windowsIconPreview(appIconState.selected) }
                 ?: painterResource(appIconState.selected.transparentPreviewResource),

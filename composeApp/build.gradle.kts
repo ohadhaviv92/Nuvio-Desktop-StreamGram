@@ -482,7 +482,8 @@ val desktopReleaseVersionCode = (
     ?.toIntOrNull()
     ?: 1
 val desktopReleasePackageVersion = jpackageCompatibleVersion(desktopReleaseVersionName)
-val windowsMsiUpgradeUuid = "395990ee-9b8a-3548-922c-e7a23a495b8d"
+val streamGramAssetSuffix = if (System.getenv("STREAMGRAM_BUNDLE_CREDENTIALS") == "1") "-configured" else ""
+val windowsMsiUpgradeUuid = "0f024db0-ffcb-45c4-ab44-1f26660c3da7"
 val iosDistribution = (
     providers.gradleProperty("nuvio.ios.distribution").orNull
         ?: System.getenv("NUVIO_IOS_DISTRIBUTION")
@@ -1024,6 +1025,26 @@ val prepareMacosPlayerRuntime = tasks.register<Sync>("prepareMacosPlayerRuntime"
     into(macosPlayerRuntimeOutput)
 }
 
+val streamGramTarget = when {
+    isMacHost -> "darwin-${if (macosPlayerBridgeArch == "arm64") "arm64" else "x64"}"
+    isWindowsHost -> "win-x64"
+    else -> "linux-x64"
+}
+val streamGramPrepared = rootProject.layout.projectDirectory.dir("build/streamgram-desktop/$streamGramTarget/streamgram")
+val prepareStreamGramDesktopResources = tasks.register<Sync>("prepareStreamGramDesktopResources") {
+    from(streamGramPrepared)
+    into(macosPlayerAppResourcesRoot.map { it.dir("common/streamgram") })
+    doFirst {
+        check(streamGramPrepared.file("integrity.json").asFile.isFile) {
+            "Run python3 scripts/prepare-streamgram-desktop.py --target $streamGramTarget before packaging."
+        }
+        val expectedVariant = (System.getenv("STREAMGRAM_BUNDLE_CREDENTIALS") == "1").toString()
+        val preparedVariant = Regex(""""configured"\s*:\s*(true|false)""")
+            .find(streamGramPrepared.file("build.json").asFile.readText())?.groupValues?.get(1)
+        check(preparedVariant == expectedVariant) { "Reprepare StreamGram resources for this credential variant before packaging." }
+    }
+}
+
 val prepareMacosPlayerAppResources = tasks.register<Sync>("prepareMacosPlayerAppResources") {
     enabled = isMacHost
     dependsOn(buildMacosPlayerBridge, prepareMacosPlayerRuntime)
@@ -1079,6 +1100,7 @@ tasks.withType<Jar>().configureEach {
 }
 
 tasks.matching { it.name == "prepareAppResources" }.configureEach {
+    dependsOn(prepareStreamGramDesktopResources)
     if (isMacHost) {
         dependsOn(prepareMacosPlayerAppResources)
     }
@@ -1534,12 +1556,10 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
-            packageName = "Nuvio"
+            packageName = "NuvioStreamGram"
             packageVersion = desktopReleasePackageVersion
             vendor = "Nuvio Media"
-            if (isMacHost) {
-                appResourcesRootDir.set(macosPlayerAppResourcesRoot)
-            }
+            appResourcesRootDir.set(macosPlayerAppResourcesRoot)
             modules(
                 "java.instrument",
                 "java.management",
@@ -1552,7 +1572,7 @@ compose.desktop {
                 "jdk.unsupported",
             )
             macOS {
-                bundleID = "com.nuvio.media.desktop"
+                bundleID = "com.shontimedia.nuvio.streamgram.desktop"
                 iconFile.set(project.file("src/desktopMain/resources/icons/nuvio-app-icon-transparent.icns"))
                 infoPlist {
                     extraKeysRawXml = """
@@ -1560,7 +1580,7 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>com.nuvio.media.desktop</string>
+                                <string>com.shontimedia.nuvio.streamgram.desktop</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
                                     <string>nuvio</string>
@@ -1593,20 +1613,35 @@ compose.desktop {
                 upgradeUuid = windowsMsiUpgradeUuid
                 shortcut = true
                 menu = true
-                menuGroup = "Nuvio"
+                menuGroup = "Nuvio StreamGram"
             }
             linux {
                 iconFile.set(project.file("src/desktopMain/resources/icons/nuvio-app-icon-transparent.png"))
                 debMaintainer = "contact@nuvio.tv"
                 appRelease = "1"
                 shortcut = true
-                menuGroup = "Nuvio"
+                menuGroup = "Nuvio StreamGram"
                 appCategory = "AudioVideo"
             }
         }
 
         buildTypes.release.proguard {
             isEnabled.set(false)
+        }
+    }
+}
+
+// Compose/jpackage copies application resources without preserving Unix execute bits.
+// Restore Node in the app image before DMG/DEB/RPM/AppImage packaging consumes it.
+tasks.matching {
+    it.name in setOf("createDistributable", "createReleaseDistributable", "createDistributableImpl", "createReleaseDistributableImpl")
+}.configureEach {
+    doLast {
+        if (!isWindowsHost) {
+            val appImages = layout.buildDirectory.dir("compose/binaries").get().asFile
+            fileTree(appImages) { include("**/app/**/resources/streamgram/node") }.files.forEach { node ->
+                check(node.setExecutable(true, false)) { "Could not make bundled Node executable" }
+            }
         }
     }
 }
@@ -1619,7 +1654,7 @@ tasks.withType<AbstractJPackageTask>()
 
 val prepareLinuxJpackageResources = tasks.register<Sync>("prepareLinuxJpackageResources") {
     from("src/desktopMain/resources/icons/nuvio-app-icon-transparent.png")
-    rename { "Nuvio.png" }
+    rename { "NuvioStreamGram.png" }
     into(layout.buildDirectory.dir("generated/linux-jpackage-resources"))
 }
 
@@ -1636,8 +1671,8 @@ fun renameMacosDmgOutput(release: Boolean) {
 
     val distributionName = if (release) "main-release" else "main"
     val outputDir = layout.buildDirectory.dir("compose/binaries/$distributionName/dmg").get().asFile
-    val finalDmg = outputDir.resolve("Nuvio-macOS-$macosDmgArchName-$desktopReleaseVersionName.dmg")
-    val defaultDmg = outputDir.resolve("Nuvio-$desktopReleasePackageVersion.dmg")
+    val finalDmg = outputDir.resolve("NuvioStreamGram-macOS-$macosDmgArchName-$desktopReleaseVersionName$streamGramAssetSuffix.dmg")
+    val defaultDmg = outputDir.resolve("NuvioStreamGram-$desktopReleasePackageVersion.dmg")
     val sourceDmg = defaultDmg.takeIf { it.exists() }
         ?: finalDmg.takeIf { it.exists() }
         ?: error("Expected macOS DMG output in ${outputDir.absolutePath}")
@@ -1673,8 +1708,8 @@ fun publishWindowsMsiOutput(release: Boolean) {
 
     val distributionName = if (release) "main-release" else "main"
     val outputDir = layout.buildDirectory.dir("compose/binaries/$distributionName/msi").get().asFile
-    val finalMsi = outputDir.resolve("Nuvio-Windows-$windowsPlayerBridgeArch-$desktopReleaseVersionName.msi")
-    val defaultMsi = outputDir.resolve("Nuvio-$desktopReleasePackageVersion.msi")
+    val finalMsi = outputDir.resolve("NuvioStreamGram-Windows-$windowsPlayerBridgeArch-$desktopReleaseVersionName$streamGramAssetSuffix.msi")
+    val defaultMsi = outputDir.resolve("NuvioStreamGram-$desktopReleasePackageVersion.msi")
     val sourceMsi = defaultMsi.takeIf { it.exists() }
         ?: finalMsi.takeIf { it.exists() }
         ?: error("Expected Windows MSI output in ${outputDir.absolutePath}")
@@ -1832,7 +1867,7 @@ if (isLinuxHost) {
             ?: System.getenv("APPIMAGE_WEBSITE_URL")?.takeIf { it.isNotBlank() }
 
         val distributionName = if (release) "main-release" else "main"
-        val appImageName = "Nuvio-Linux-$linuxAppImageArch-$desktopReleaseVersionName.AppImage"
+        val appImageName = "NuvioStreamGram-Linux-$linuxAppImageArch-$desktopReleaseVersionName$streamGramAssetSuffix.AppImage"
         val outputAppImage = layout.buildDirectory
             .dir("compose/binaries/$distributionName/app")
             .get()
@@ -1941,8 +1976,8 @@ if (isMacHost) {
         dependsOn("packageReleaseDmg")
         dmgDir.set(layout.buildDirectory.dir("compose/binaries/main-release/dmg"))
         artifactDir.set(layout.buildDirectory.dir("compose/release-dmgs"))
-        finalDmgName.set("Nuvio-macOS-$macosDmgArchName-$desktopReleaseVersionName.dmg")
-        defaultDmgName.set("Nuvio-$desktopReleasePackageVersion.dmg")
+        finalDmgName.set("NuvioStreamGram-macOS-$macosDmgArchName-$desktopReleaseVersionName$streamGramAssetSuffix.dmg")
+        defaultDmgName.set("NuvioStreamGram-$desktopReleasePackageVersion.dmg")
         keychainProfile.set(macosNotaryKeychainProfile.orEmpty())
         keychainPath.set(macosNotaryKeychainPath.orEmpty())
         signingIdentity.set(macosSigningIdentity.orEmpty())

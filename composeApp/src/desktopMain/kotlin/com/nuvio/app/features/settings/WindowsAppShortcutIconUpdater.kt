@@ -14,7 +14,7 @@ internal object WindowsAppShortcutIconUpdater {
         if (DesktopHostOs.current != DesktopHostOs.WINDOWS) return
         val local = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() } ?: return
         withContext(Dispatchers.IO) {
-            runCatching { replaceLegacyIcon(icon, Path.of(local, "Nuvio")) }
+            runCatching { replaceLegacyIcon(icon, Path.of(local, "NuvioStreamGram")) }
         }
     }
 
@@ -48,7 +48,7 @@ internal object WindowsAppShortcutIconUpdater {
         runCatching {
             val resource = "${icon.desktopIconPath}.ico"
             val localAppData = knownFolder("LocalApplicationData") ?: return@runCatching
-            val iconFile = localAppData.resolve("Nuvio").resolve(resource)
+            val iconFile = localAppData.resolve("NuvioStreamGram").resolve(resource)
             Files.createDirectories(iconFile.parent)
             Thread.currentThread().contextClassLoader.getResourceAsStream(resource)?.use { input ->
                 Files.copy(input, iconFile, StandardCopyOption.REPLACE_EXISTING)
@@ -74,18 +74,18 @@ internal object WindowsAppShortcutIconUpdater {
         val commonDesktop = knownFolder("CommonDesktopDirectory")
         val commonPrograms = knownFolder("CommonPrograms")
 
-        desktop?.let { yield(it.resolve("Nuvio.lnk")) }
+        desktop?.let { yield(it.resolve("NuvioStreamGram.lnk")) }
         programs?.let {
-            yield(it.resolve("Nuvio.lnk"))
-            yield(it.resolve("Nuvio/Nuvio.lnk"))
+            yield(it.resolve("NuvioStreamGram.lnk"))
+            yield(it.resolve("Nuvio StreamGram/NuvioStreamGram.lnk"))
         }
         applicationData?.let {
-            yield(it.resolve("Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Nuvio.lnk"))
+            yield(it.resolve("Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/NuvioStreamGram.lnk"))
         }
-        commonDesktop?.let { yield(it.resolve("Nuvio.lnk")) }
+        commonDesktop?.let { yield(it.resolve("NuvioStreamGram.lnk")) }
         commonPrograms?.let {
-            yield(it.resolve("Nuvio/Nuvio.lnk"))
-            yield(it.resolve("Nuvio.lnk"))
+            yield(it.resolve("Nuvio StreamGram/NuvioStreamGram.lnk"))
+            yield(it.resolve("NuvioStreamGram.lnk"))
         }
     }
 

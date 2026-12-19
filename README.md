@@ -1,3 +1,15 @@
+# Nuvio StreamGram Desktop
+
+Desktop fork with bundled StreamGram, Telegram setup and local addon integration.
+
+- [Desktop setup, builds and releases](STREAMGRAM-DESKTOP.md)
+- [Download releases](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/releases)
+- [Run an artifact build or create a release](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/workflows/desktop-release.yml)
+
+Based on the official Nuvio Desktop `Dev` branch. Original upstream documentation follows.
+
+---
+
 <div align="center">
 
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />

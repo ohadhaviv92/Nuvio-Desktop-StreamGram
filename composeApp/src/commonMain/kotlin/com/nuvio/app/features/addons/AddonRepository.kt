@@ -1,6 +1,9 @@
 package com.nuvio.app.features.addons
 
 import co.touchlab.kermit.Logger
+import kotlin.concurrent.Volatile
+import com.nuvio.app.features.streamgram.EmbeddedStreamGramRegistry
+import com.nuvio.app.features.streamgram.isEmbeddedStreamGramUrl
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
@@ -65,6 +68,28 @@ object AddonRepository {
     private val _uiState = MutableStateFlow(AddonsUiState())
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
+    @Volatile private var embeddedStreamGramSupported = false
+
+    internal fun enableEmbeddedStreamGramSupport() { embeddedStreamGramSupported = true }
+    private fun isDeviceLocalStreamGramAddon(url: String): Boolean =
+        embeddedStreamGramSupported && isEmbeddedStreamGramUrl(url)
+
+    /** Device-local addon: the private loopback token is never persisted or cloud-synced. */
+    internal suspend fun syncEmbeddedStreamGramAddon(manifestUrl: String?) {
+        if (!embeddedStreamGramSupported) return
+        require(manifestUrl == null || isEmbeddedStreamGramUrl(manifestUrl))
+        _uiState.update { current -> current.copy(addons = current.addons.filterNot {
+            isDeviceLocalStreamGramAddon(it.manifestUrl) && it.manifestUrl != manifestUrl
+        }) }
+        if (manifestUrl == null || _uiState.value.addons.any { it.manifestUrl == manifestUrl }) return
+        val manifest = AddonManifestParser.parse(manifestUrl, fetchAddonResponseText(manifestUrl))
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        _uiState.update { current ->
+            if (current.addons.any { it.manifestUrl == manifestUrl }) current
+            else current.copy(addons = current.addons + ManagedAddon(manifestUrl = manifestUrl, manifest = manifest))
+        }
+    }
+
     private var initialized = false
     private var currentProfileId: Int = 1
     private val activeRefreshJobs = AddonRefreshJobs()
@@ -77,7 +102,7 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
-        val storedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        val storedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId)).filterNot(::isDeviceLocalStreamGramAddon)
         val enabledByUrl = loadLocalEnabledStates()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
@@ -132,7 +157,7 @@ object AddonRepository {
                 .decodeList<AddonRow>()
 
             val rowsByUrl = linkedMapOf<String, AddonRow>()
-            rows.forEach { row ->
+            rows.filterNot { isDeviceLocalStreamGramAddon(it.url) }.forEach { row ->
                 val manifestUrl = ensureManifestSuffix(row.url)
                 if (!rowsByUrl.containsKey(manifestUrl)) {
                     rowsByUrl[manifestUrl] = row.copy(url = manifestUrl)
@@ -204,7 +229,7 @@ object AddonRepository {
         if (isUsingPrimaryAddonsFromSecondaryProfile()) {
             return AddAddonResult.Error(getString(Res.string.profile_primary_addons_required))
         }
-        log.i { "addAddon() — rawUrl=$rawUrl" }
+        log.i { "addAddon() — rawUrl=${if (rawUrl.startsWith("http://127.0.0.1:8770/")) "[local StreamGram]" else rawUrl}" }
         val manifestUrl = try {
             normalizeManifestUrl(rawUrl)
         } catch (error: IllegalArgumentException) {
@@ -250,8 +275,12 @@ object AddonRepository {
     }
 
     fun removeAddon(manifestUrl: String) {
+        if (isDeviceLocalStreamGramAddon(manifestUrl)) {
+            EmbeddedStreamGramRegistry.setAddonEnabled(false)
+            return
+        }
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
-        log.i { "removeAddon() — $manifestUrl" }
+        log.i { "removeAddon() — ${if (isDeviceLocalStreamGramAddon(manifestUrl)) "[local StreamGram]" else manifestUrl}" }
         var changed = false
         _uiState.update { current ->
             val updatedAddons = current.addons.filterNot { it.manifestUrl == manifestUrl }
@@ -289,6 +318,10 @@ object AddonRepository {
     }
 
     fun setAddonEnabled(manifestUrl: String, enabled: Boolean) {
+        if (isDeviceLocalStreamGramAddon(manifestUrl)) {
+            EmbeddedStreamGramRegistry.setAddonEnabled(enabled)
+            return
+        }
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
         var shouldRefresh = false
         var changed = false
@@ -380,6 +413,7 @@ object AddonRepository {
         }
         val profileId = currentProfileId
         val addons = _uiState.value.addons
+            .filterNot { isDeviceLocalStreamGramAddon(it.manifestUrl) }
             .distinctBy { it.manifestUrl }
             .mapIndexed { index, addon ->
                 AddonPushItem(
@@ -438,7 +472,7 @@ object AddonRepository {
     }
 
     private fun persist() {
-        val addons = _uiState.value.addons
+        val addons = _uiState.value.addons.filterNot { isDeviceLocalStreamGramAddon(it.manifestUrl) }
         AddonStorage.saveInstalledAddonUrls(
             currentProfileId,
             dedupeManifestUrls(addons.map { it.manifestUrl }),

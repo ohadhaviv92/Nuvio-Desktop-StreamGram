@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "streamgram": {
+    "version": "1.2.0",
+    "commit": "2f0a7cfa90fdd995e0412e517045ab0f45e0321f",
+    "url": "https://github.com/ohadhaviv92/streamgram/releases/download/v1.2.0/streamgram-v1.2.0-portable.tar.gz",
+    "sha256": "b560347f112e6a964954c28c7933efb5b5778f55f8b4b41203c726e6fa362858"
+  },
+  "node": {
+    "version": "24.24.0",
+    "targets": {
+      "darwin-arm64": {"archive": "node-v24.24.0-darwin-arm64.tar.gz", "sha256": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"},
+      "darwin-x64": {"archive": "node-v24.24.0-darwin-x64.tar.gz", "sha256": "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272"},
+      "linux-x64": {"archive": "node-v24.24.0-linux-x64.tar.gz", "sha256": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937"},
+      "win-x64": {"archive": "node-v24.24.0-win-x64.zip", "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"}
+    }
+  }
+}

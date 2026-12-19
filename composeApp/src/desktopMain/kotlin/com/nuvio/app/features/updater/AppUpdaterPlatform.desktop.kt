@@ -53,15 +53,20 @@ actual object AppUpdaterPlatform {
         get() = currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
-        owner = "NuvioMedia",
-        repo = "NuvioDesktop",
+        owner = "ohadhaviv92",
+        repo = "Nuvio-Desktop-StreamGram",
         channelBranch = null,
         includePrereleases = true,
-        userAgent = "NuvioDesktop",
+        userAgent = "NuvioStreamGramDesktop",
     )
 
     actual val assetSelector: AppUpdateAssetSelector
-        get() = currentOs.assetSelector(linuxInstallMethod)
+        get() = currentOs.assetSelector(linuxInstallMethod).copy(
+            configuredVariant = com.nuvio.app.features.streamgram.DesktopStreamGramResources.configured,
+            requiredNameFragments = listOf(desktopArchitectureFragments().first().let {
+                if (it == "x64" && currentOs != DesktopUpdaterOs.WINDOWS) "x86_64" else it
+            }),
+        )
 
     actual val currentVersionName: String = AppVersionConfig.DESKTOP_VERSION_NAME
 

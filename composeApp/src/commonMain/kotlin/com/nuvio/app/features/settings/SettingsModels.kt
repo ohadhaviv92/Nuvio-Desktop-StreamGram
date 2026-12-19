@@ -267,6 +267,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.Services,
         parentPage = Integrations,
     ),
+    StreamGram(
+        titleRes = Res.string.streamgram_title,
+        category = SettingsCategory.Services,
+        parentPage = Integrations,
+    ),
     UsenetSorting(
         titleRes = Res.string.compose_settings_page_usenet_sorting,
         category = SettingsCategory.Watch,
@@ -324,6 +329,7 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.MediaServer -> Icons.Default.Dns
         SettingsPage.Catalogs -> Icons.Default.ViewModule
         SettingsPage.Usenet -> Icons.Default.Dns
+        SettingsPage.StreamGram -> Icons.Default.Dns
         SettingsPage.UsenetSorting -> Icons.Default.Dns
         SettingsPage.UsenetDiagnostics -> Icons.Default.Dns
         SettingsPage.UsenetStats -> Icons.Default.Dns

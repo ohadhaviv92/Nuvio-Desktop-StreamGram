@@ -39,3 +39,12 @@ iosApp/Configuration/DeviceSigning.local.json
 
 # Local MPVKit iOS build environment (sparse APFS image, see MPVKit docs)
 .mpvkit-build.sparseimage
+
+# StreamGram desktop sources and private build inputs
+!scripts/*streamgram*
+!scripts/desktop-release-metadata.py
+!scripts/configure-desktop-fork.py
+streamgram.env.local
+
+release-notes.md
+!scripts/publish-streamgram-desktop.py

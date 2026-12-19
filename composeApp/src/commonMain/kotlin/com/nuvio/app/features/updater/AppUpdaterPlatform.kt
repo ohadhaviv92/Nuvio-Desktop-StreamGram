@@ -13,6 +13,8 @@ data class AppUpdateAssetSelector(
     val contentTypes: List<String> = emptyList(),
     val preferredNameFragments: List<String> = emptyList(),
     val fallbackNameFragments: List<String> = emptyList(),
+    val configuredVariant: Boolean? = null,
+    val requiredNameFragments: List<String> = emptyList(),
 )
 
 expect object AppUpdaterPlatform {

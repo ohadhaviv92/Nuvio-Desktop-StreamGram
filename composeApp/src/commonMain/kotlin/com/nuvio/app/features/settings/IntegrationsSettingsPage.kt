@@ -1,6 +1,8 @@
 package com.nuvio.app.features.settings
 
 import androidx.compose.foundation.lazy.LazyListScope
+import nuvio.composeapp.generated.resources.streamgram_title
+import nuvio.composeapp.generated.resources.streamgram_description
 import nuvio.composeapp.generated.resources.compose_settings_page_debrid
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_settings_page_mdblist_ratings
@@ -20,6 +22,7 @@ internal fun LazyListScope.integrationsContent(
     onMdbListClick: () -> Unit,
     onDebridClick: () -> Unit,
     onUsenetClick: () -> Unit,
+    onStreamGramClick: () -> Unit,
 ) {
     item {
         SettingsSection(
@@ -27,6 +30,15 @@ internal fun LazyListScope.integrationsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
+                if (com.nuvio.app.features.streamgram.EmbeddedStreamGramRegistry.state.value.supported) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.streamgram_title),
+                        description = stringResource(Res.string.streamgram_description),
+                        isTablet = isTablet,
+                        onClick = onStreamGramClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                }
                 SettingsNavigationRow(
                     title = stringResource(Res.string.compose_settings_page_tmdb_enrichment),
                     description = stringResource(Res.string.settings_integrations_tmdb_description),

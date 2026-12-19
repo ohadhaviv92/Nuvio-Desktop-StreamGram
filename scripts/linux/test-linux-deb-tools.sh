@@ -38,16 +38,16 @@ printf 'fixture\n' > "$package_root/usr/share/nuvio-test/data file.txt"
 
 # jpackage's own generated entry plus the xdg-desktop-menu hooks that
 # register it — the patch is supposed to get rid of both.
-mkdir -p "$package_root/opt/nuvio/lib"
-cat > "$package_root/opt/nuvio/lib/nuvio-Nuvio.desktop" <<'JPACKAGE'
+mkdir -p "$package_root/opt/nuviostreamgram/lib"
+cat > "$package_root/opt/nuviostreamgram/lib/nuvio-NuvioStreamGram.desktop" <<'JPACKAGE'
 [Desktop Entry]
-Name=Nuvio
-Comment=Nuvio
-Exec=/opt/nuvio/bin/Nuvio
-Icon=/opt/nuvio/lib/Nuvio.png
+Name=NuvioStreamGram
+Comment=NuvioStreamGram
+Exec=/opt/nuviostreamgram/bin/NuvioStreamGram
+Icon=/opt/nuviostreamgram/lib/NuvioStreamGram.png
 Terminal=false
 Type=Application
-Categories=Nuvio
+Categories=NuvioStreamGram
 MimeType=
 JPACKAGE
 cat > "$package_root/DEBIAN/postinst" <<'POSTINST'
@@ -55,7 +55,7 @@ cat > "$package_root/DEBIAN/postinst" <<'POSTINST'
 set -e
 case "$1" in
     configure)
-xdg-desktop-menu install /opt/nuvio/lib/nuvio-Nuvio.desktop
+xdg-desktop-menu install /opt/nuviostreamgram/lib/nuvio-NuvioStreamGram.desktop
     ;;
 esac
 exit 0
@@ -65,14 +65,14 @@ cat > "$package_root/DEBIAN/prerm" <<'PRERM'
 set -e
 case "$1" in
     remove|upgrade|deconfigure)
-xdg-desktop-menu uninstall /opt/nuvio/lib/nuvio-Nuvio.desktop
+xdg-desktop-menu uninstall /opt/nuviostreamgram/lib/nuvio-NuvioStreamGram.desktop
     ;;
 esac
 exit 0
 PRERM
 chmod 755 "$package_root/DEBIAN/postinst" "$package_root/DEBIAN/prerm"
 
-fixture="$work_dir/Nuvio fixture package.deb"
+fixture="$work_dir/NuvioStreamGram fixture package.deb"
 dpkg-deb --root-owner-group -b "$package_root" "$fixture" >/dev/null
 
 "$patch_script" "$fixture"
@@ -92,7 +92,7 @@ fi
 
 stripped_contents="$work_dir/stripped-contents.txt"
 dpkg-deb --contents "$fixture" > "$stripped_contents"
-if grep -q "opt/nuvio/lib/nuvio-Nuvio.desktop" "$stripped_contents"; then
+if grep -q "opt/nuvio/lib/nuvio-NuvioStreamGram.desktop" "$stripped_contents"; then
     echo "DEB still ships the jpackage-generated desktop entry." >&2
     exit 1
 fi

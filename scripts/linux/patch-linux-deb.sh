@@ -44,7 +44,7 @@ if [[ ! -f "$control" ]]; then
 fi
 
 # jpackage's postinst registers its own generated entry with xdg-desktop-menu,
-# which used to give us a second Nuvio icon after every install/upgrade.
+# which used to give us a second NuvioStreamGram icon after every install/upgrade.
 nuvio_linux_strip_generated_desktop_integration "$work_dir"
 
 # Ensure a launcher is present for desktop integration. Some jpackage/deb

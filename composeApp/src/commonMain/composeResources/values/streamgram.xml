@@ -1,0 +1,28 @@
+<resources>
+    <string name="streamgram_title">StreamGram</string>
+    <string name="streamgram_description">Host your Telegram addon on this computer</string>
+    <string name="streamgram_enable">Enable StreamGram</string>
+    <string name="streamgram_foreground">Available while Nuvio StreamGram is running. Closing the app stops the server.</string>
+    <string name="streamgram_addon">Use StreamGram addon</string>
+    <string name="streamgram_addon_description">Add the selected Telegram account to Nuvio on this device.</string>
+    <string name="streamgram_lan">Allow local network access</string>
+    <string name="streamgram_lan_description">Allow setup from another device on your Wi-Fi network using this device’s address and port 8770.</string>
+    <string name="streamgram_setup">Open setup</string>
+    <string name="streamgram_setup_help">Link Telegram in setup. Keep the server URL at http://127.0.0.1:8770 for local playback.</string>
+    <string name="streamgram_accounts">Telegram account</string>
+    <string name="streamgram_account_selected">%1$s (selected)</string>
+    <string name="streamgram_select_account">Choose the account to use for the addon.</string>
+    <string name="streamgram_retry">Restart StreamGram</string>
+    <string name="streamgram_starting">Starting StreamGram…</string>
+    <string name="streamgram_running">StreamGram is running</string>
+    <string name="streamgram_addon_ready">Addon ready in Nuvio</string>
+    <string name="streamgram_addon_connecting">Connecting addon…</string>
+    <string name="streamgram_stopped">StreamGram is stopped</string>
+    <string name="streamgram_stopping">Stopping StreamGram…</string>
+    <string name="streamgram_failed">StreamGram needs attention</string>
+    <string name="streamgram_no_account">Link Telegram in setup to make the addon available.</string>
+    <string name="streamgram_account_unavailable">The selected account is unavailable. Choose another account or reconnect in setup.</string>
+    <string name="streamgram_version">Bundled StreamGram %1$s. Updates ship with a new app release.</string>
+    <string name="streamgram_diagnostics">Diagnostics</string>
+    <string name="streamgram_notices">Open bundled licenses and notices</string>
+</resources>
