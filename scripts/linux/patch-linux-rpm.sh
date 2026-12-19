@@ -42,7 +42,7 @@ for dependency in "${NUVIO_LINUX_RPM_RUNTIME_DEPENDENCIES[@]}"; do
     fi
 done
 
-for tool in rpm2cpio cpio rpmbuild fakeroot tar find sort awk sed; do
+for tool in rpm2cpio cpio rpmbuild fakeroot tar find sort awk sed python3; do
     require_tool "$tool"
 done
 
@@ -99,19 +99,26 @@ spec_path="$rpmbuild_dir/SPECS/${name}.spec"
 
 tar -C "$payload_dir" -czf "$payload_tar" .
 
-{
-    echo "%defattr(-,root,root,-)"
-    find "$payload_dir" -mindepth 1 -printf '%P\n' | LC_ALL=C sort | while IFS= read -r relative_path; do
-        [[ -z "$relative_path" ]] && continue
-        if [[ -d "$payload_dir/$relative_path" ]]; then
-            printf '%%dir /%s\n' "$relative_path"
-        else
-            printf '/%s\n' "$relative_path"
-        fi
-    done
-} > "$file_list"
+# RPM %files entries need quoting: bundled dependencies contain fixture names
+# with spaces. Escape macro characters too, without altering the runtime files.
+python3 - "$payload_dir" "$file_list" <<'PYFILES'
+from pathlib import Path
+import sys
+root, output = Path(sys.argv[1]), Path(sys.argv[2])
+with output.open('w') as file:
+    file.write('%defattr(-,root,root,-)\n')
+    for path in sorted(root.rglob('*')):
+        relative = path.relative_to(root).as_posix()
+        if '\n' in relative or '\r' in relative:
+            raise ValueError('Unsupported newline in an RPM payload path')
+        quoted = relative.replace('\\', '\\\\').replace('"', '\\"').replace('%', '%%')
+        file.write(('%dir ' if path.is_dir() else '') + '"/' + quoted + '"\n')
+PYFILES
 
 {
+    # Preserve the checksum-verified Node/JVM/native payload; distro strip hooks
+    # must not rewrite prebuilt runtime binaries during RPM repackaging.
+    printf '%%global __os_install_post %%{nil}\n'
     printf '%%global debug_package %%{nil}\n'
     printf '%%global __debug_package 0\n'
     printf '%%global _debugsource_packages 0\n'
