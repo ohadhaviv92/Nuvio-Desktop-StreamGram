@@ -16,6 +16,7 @@ def load(name, file):
 
 metadata = load('metadata', 'desktop-release-metadata.py')
 config = load('backend_config', 'configure-desktop-fork.py')
+builder = load('desktop_builder', 'build-streamgram-desktop.py')
 
 
 class ReleasePolicyTest(unittest.TestCase):
@@ -42,6 +43,19 @@ class ReleasePolicyTest(unittest.TestCase):
                     {'BUILD_MODE': 'draft', 'GITHUB_REF_NAME': 'feature/unreviewed', 'DEFAULT_BRANCH': 'Dev'}):
             with self.assertRaises(ValueError): metadata.metadata(env)
         self.assertEqual(metadata.metadata({'BUILD_MODE': 'draft', 'GITHUB_REF_NAME': 'Dev'})['mode'], 'draft')
+
+    def test_build_helper_explicitly_omits_inherited_credentials_by_default(self):
+        env, task = builder.build_request(builder.parser().parse_args([]), {'STREAMGRAM_BUNDLE_CREDENTIALS': '1'}, 'darwin-arm64')
+        self.assertEqual(env['STREAMGRAM_BUNDLE_CREDENTIALS'], '0')
+        self.assertEqual(task, 'packageReleaseDmg')
+
+    def test_build_helper_uses_the_same_opt_in_for_each_platform(self):
+        for target, expected in (('darwin-arm64', 'packageReleaseDmg'), ('win-x64', 'packageReleaseMsi'), ('linux-x64', 'packageReleaseDeb')):
+            env, task = builder.build_request(builder.parser().parse_args(['--with-credentials']), {}, target)
+            self.assertEqual(env['STREAMGRAM_BUNDLE_CREDENTIALS'], '1')
+            self.assertEqual(task, expected)
+        with self.assertRaises(ValueError):
+            builder.build_request(builder.parser().parse_args(['--format', 'msi']), {}, 'darwin-arm64')
 
     def test_backend_requires_public_client_configuration(self):
         with self.assertRaises(ValueError): config.validate({})

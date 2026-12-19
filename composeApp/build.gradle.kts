@@ -1032,6 +1032,7 @@ val streamGramTarget = when {
 }
 val streamGramPrepared = rootProject.layout.projectDirectory.dir("build/streamgram-desktop/$streamGramTarget/streamgram")
 val prepareStreamGramDesktopResources = tasks.register<Sync>("prepareStreamGramDesktopResources") {
+    inputs.property("streamGramConfiguredBuild", System.getenv("STREAMGRAM_BUNDLE_CREDENTIALS") == "1")
     from(streamGramPrepared)
     into(macosPlayerAppResourcesRoot.map { it.dir("common/streamgram") })
     doFirst {
@@ -1848,6 +1849,11 @@ if (isLinuxHost) {
         val appRoot = appRootCandidates.firstOrNull(File::isDirectory)
             ?: error("Expected Linux app-image directory in ${outputDir.absolutePath} for ${task.name}.")
 
+        val bundledNode = appRoot.resolve("lib/app/resources/streamgram/node")
+        check(bundledNode.isFile && bundledNode.setExecutable(true, false)) {
+            "AppImage is missing an executable bundled StreamGram runtime."
+        }
+
         val appImageTool = providers.gradleProperty("nuvio.appimagetool.path").orNull
             ?.takeIf { it.isNotBlank() }
             ?.let(::File)
@@ -1959,6 +1965,11 @@ if (isLinuxHost) {
     tasks.withType<AbstractJPackageTask>()
         .matching { it.name == "packageAppImage" || it.name == "packageReleaseAppImage" }
         .configureEach {
+            // Compose's AppImage task creates another app image instead of reusing
+            // createReleaseDistributable; explicitly pass the flattened resources.
+            appResourcesDir.set(layout.buildDirectory.dir("compose/tmp/prepareAppResources"))
+            inputs.dir(streamGramPrepared).withPropertyName("streamGramRuntimeResources")
+            dependsOn(prepareStreamGramDesktopResources, "prepareAppResources")
             notCompatibleWithConfigurationCache("Linux AppImage artifact publication uses script file operations.")
             doLast {
                 val packageTask = this as AbstractJPackageTask

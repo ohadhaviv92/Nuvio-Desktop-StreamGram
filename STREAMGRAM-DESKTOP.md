@@ -87,6 +87,23 @@ copied into the native distribution's application resources, outside the JAR.
 The server retains its established portable dependency implementations, including
 cifrante's fallback; the iOS-specific crypto bridge is not used on desktop.
 
+The convenient build command mirrors the iOS project's credential switches:
+
+```sh
+# Edit the ignored streamgram.env.local with your Telegram and TMDB values.
+python3 scripts/build-streamgram-desktop.py --with-credentials
+# Build without bundled values; users enter them on the StreamGram setup page:
+python3 scripts/build-streamgram-desktop.py --without-credentials
+# Optional file/format and extra Gradle arguments:
+python3 scripts/build-streamgram-desktop.py --with-credentials --env-file /private/streamgram.env --format dmg -- --console=plain
+```
+
+The helper sets the same credential variant for preparation and Gradle packaging.
+It defaults to DMG on macOS, MSI on Windows, and DEB on Linux. Other Linux formats
+use `--format rpm` or `--format appimage`; supply appimagetool for AppImage builds.
+Local compilation uses the current host OS. Use the GitHub workflow to build all
+operating systems together with the same credential option.
+
 To build with embedded credentials, copy `streamgram.env.example` to the ignored
 `streamgram.env.local`, enter your values, and set `STREAMGRAM_BUNDLE_CREDENTIALS=1`
 for **both preparation and Gradle packaging**. Configured asset names end in
