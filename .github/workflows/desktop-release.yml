@@ -35,7 +35,7 @@ name: Build Nuvio StreamGram Desktop
 permissions:
   contents: read
 concurrency:
-  group: streamgram-desktop-${{ github.ref }}-${{ inputs.bundle_credentials || false }}
+  group: streamgram-desktop-${{ github.ref }}-${{ inputs.bundle_credentials || false }}-${{ inputs.target || 'all' }}
   cancel-in-progress: false
 jobs:
   metadata:

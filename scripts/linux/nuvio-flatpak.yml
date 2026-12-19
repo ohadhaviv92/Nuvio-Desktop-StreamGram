@@ -21,6 +21,9 @@ add-extensions:
     download-if: have-kernel-module-nvidia
     enable-if: have-kernel-module-nvidia
 build-options:
+  # Preserve the pinned Node/JVM bytes instead of extracting their debug sections.
+  strip: false
+  no-debuginfo: true
   append-pkg-config-path: /app/lib/pkgconfig:/app/lib64/pkgconfig
 
 finish-args:
