@@ -4,7 +4,7 @@ A public GPL-3.0 fork of [Nuvio Desktop](https://github.com/NuvioMedia/NuvioDesk
 based on its `Dev` branch. The app bundles StreamGram 1.2.0 and Node.js 24.24.0.
 No separate Node, npm, Docker, or StreamGram installation is needed by app users.
 
-Repository: https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram
+Repository: https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram
 
 ## Use
 
@@ -124,7 +124,7 @@ validation. The app never downloads dependency updates at runtime.
 
 ## GitHub Actions and releases
 
-Open [Build Nuvio StreamGram Desktop](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/workflows/desktop-release.yml)
+Open [Build Nuvio StreamGram Desktop](https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram/actions/workflows/desktop-release.yml)
 and click **Run workflow** on the default `Dev` branch.
 
 - **artifact** (default): build selected platforms and upload downloadable Actions
@@ -197,10 +197,10 @@ manual check below**.
 
 | Platform | Automated installer and runtime checks |
 | --- | --- |
-| macOS arm64 | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50519588229/job/155882080641) |
-| macOS Intel | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50519588229/job/155882080659) |
-| Linux DEB, RPM, AppImage, Flatpak | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50520635444) |
-| Windows x64 MSI | [Passed](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/runs/50524924152) |
+| macOS arm64 | [Passed](https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram/actions/runs/50519588229/job/155882080641) |
+| macOS Intel | [Passed](https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram/actions/runs/50519588229/job/155882080659) |
+| Linux DEB, RPM, AppImage, Flatpak | [Passed](https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram/actions/runs/50520635444) |
+| Windows x64 MSI | [Passed](https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram/actions/runs/50524924152) |
 
 These are artifact-only builds of 0.1.44-beta. No release has been published by
 this setup work. Local macOS builds with and without embedded credentials were
@@ -224,7 +224,7 @@ No real-account login or playback validation is claimed by the automated tests.
 
 ## Automatic upstream releases
 
-[Sync Nuvio Desktop release](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/workflows/sync-desktop-release.yml)
+[Sync Nuvio Desktop release](https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram/actions/workflows/sync-desktop-release.yml)
 checks the latest published release of `NuvioMedia/NuvioDesktop` hourly at
 minute 23 UTC. **Run workflow** on `Dev` performs the same check immediately.
 GitHub releases marked as prereleases are excluded. A tag such as
