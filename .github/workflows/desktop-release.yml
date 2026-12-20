@@ -716,7 +716,7 @@ jobs:
 
 
         export APPIMAGETOOL="${appimagetool_path}"
-        export APPIMAGE_WEBSITE_URL="https://github.com/StreamGram-Apps/Nuvio-Desktop-StreamGram"
+        export APPIMAGE_WEBSITE_URL="https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram"
 
 
         ./gradlew \

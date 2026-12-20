@@ -53,7 +53,7 @@ actual object AppUpdaterPlatform {
         get() = currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
-        owner = "StreamGram-Apps",
+        owner = "ohadhaviv92",
         repo = "Nuvio-Desktop-StreamGram",
         channelBranch = null,
         includePrereleases = true,
