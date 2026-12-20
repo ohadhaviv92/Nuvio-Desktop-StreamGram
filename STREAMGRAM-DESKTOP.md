@@ -221,11 +221,31 @@ Before describing a release as fully tested, manually verify on each OS:
 - Verify real update installation and credential-variant preservation.
 
 No real-account login or playback validation is claimed by the automated tests.
-The first workflow run is artifact-only; publishing the first release is separate.
 
-## Keeping upstream current
+## Automatic upstream releases
 
-`origin` is this fork; `upstream` is `https://github.com/NuvioMedia/NuvioDesktop.git`.
-Merge upstream `Dev` updates while preserving the fork's package/storage identity,
-StreamGram integration, runtime resource packaging, release prefix and update
-source. Re-run the checks and manual package validation before releasing.
+[Sync Nuvio Desktop release](https://github.com/ohadhaviv92/Nuvio-Desktop-StreamGram/actions/workflows/sync-desktop-release.yml)
+checks the latest published release of `NuvioMedia/NuvioDesktop` hourly at
+minute 23 UTC. **Run workflow** on `Dev` performs the same check immediately.
+GitHub releases marked as prereleases are excluded. A tag such as
+`0.1.44-beta` qualifies when upstream publishes it as a regular release.
+
+The sync skips commits already in `Dev`. For a new release it merges the exact
+upstream tag, keeps the fork's entire `.github/workflows` directory, and checks
+that the desktop version matches the tag and the version code increased.
+Review upstream workflow changes separately when packaging requirements change.
+
+The sync pushes the merge and `streamgram-desktop-v<VERSION_NAME>` tag together,
+then starts **Build Nuvio StreamGram Desktop** at that tag. The build uses the
+existing backend secret and leaves Telegram/TMDB credentials out. Only a
+successful full build publishes installers. The merge and tag remain if it fails.
+
+- For a merge conflict or invalid version, the sync stops before pushing.
+  Merge the upstream tag locally, resolve conflicts, check the version and
+  follow the manual release steps above.
+- For a failed build, rerun failed jobs in the build workflow. If dispatch
+  failed, run the retry command printed in the sync log from the fork checkout.
+  A source fix requires a new version and tag.
+
+Run `bash scripts/test-streamgram-sync.sh` to test the sync using local Git
+repositories and a simulated GitHub CLI. No release is published by the test.
