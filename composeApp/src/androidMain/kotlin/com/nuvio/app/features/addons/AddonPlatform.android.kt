@@ -41,6 +41,13 @@ actual object AddonStorage {
         preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
     }
 
+    actual fun loadStreamGramPosition(profileId: Int): Int? =
+        preferences?.getInt("streamgram_position_$profileId", -1)?.takeIf { it >= 0 }
+
+    actual fun saveStreamGramPosition(profileId: Int, position: Int) {
+        preferences?.edit()?.putInt("streamgram_position_$profileId", position)?.apply()
+    }
+
     actual fun loadInstalledAddonUrls(profileId: Int): List<String> =
         preferences
             ?.getString("${addonUrlsKey}_$profileId", null)

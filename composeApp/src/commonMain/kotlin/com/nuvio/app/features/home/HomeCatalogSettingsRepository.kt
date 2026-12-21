@@ -1,5 +1,7 @@
 package com.nuvio.app.features.home
 
+import com.nuvio.app.features.streamgram.isEmbeddedCatalogKey
+import com.nuvio.app.features.streamgram.restoreEmbeddedCatalogOrder
 import com.nuvio.app.features.addons.AddonRepository
 import androidx.compose.ui.text.intl.Locale
 import com.nuvio.app.features.addons.ManagedAddon
@@ -575,7 +577,9 @@ object HomeCatalogSettingsRepository {
         ensureLoaded()
         val catalogDefinitionsByKey = definitions.associateBy { it.key }
         val collectionDefinitionsByKey = collectionDefinitions.associateBy { it.key }
-        val items = preferences.values.filterNot { ServerCatalog.isServerKey(it.key) }.sortedBy { it.order }.map { pref ->
+        val items = preferences.values.filterNot {
+            ServerCatalog.isServerKey(it.key) || isEmbeddedCatalogKey(it.key)
+        }.sortedBy { it.order }.mapIndexed { index, pref ->
             val catalogDefinition = catalogDefinitionsByKey[pref.key]
             val collectionDefinition = collectionDefinitionsByKey[pref.key]
             val isCollection = collectionDefinition != null || pref.key.startsWith("collection_")
@@ -585,7 +589,7 @@ object HomeCatalogSettingsRepository {
                     type = "",
                     catalogId = "",
                     enabled = pref.enabled,
-                    order = pref.order,
+                    order = index,
                     customTitle = pref.customTitle,
                     isCollection = true,
                     collectionId = collectionDefinition?.collectionId ?: pref.key.removePrefix("collection_"),
@@ -598,7 +602,7 @@ object HomeCatalogSettingsRepository {
                     type = catalogDefinition?.type ?: legacyParts.getOrElse(1) { "" },
                     catalogId = catalogDefinition?.catalogId ?: legacyParts.getOrElse(2) { "" },
                     enabled = pref.enabled,
-                    order = pref.order,
+                    order = index,
                     customTitle = pref.customTitle,
                     isCollection = false,
                     key = pref.key,
@@ -633,7 +637,16 @@ object HomeCatalogSettingsRepository {
             val preservedPreferences = preferences.filterKeys { key ->
                 key !in remoteKeys && (key in knownKeys || key.requiresExplicitSyncKey())
             }
-            preferences = preservedPreferences + remotePreferences
+            val embedded = preferences.filterKeys(::isEmbeddedCatalogKey)
+            val merged = (preservedPreferences + remotePreferences).filterKeys { !isEmbeddedCatalogKey(it) }
+            preferences = if (embedded.isEmpty()) merged else {
+                val keys = restoreEmbeddedCatalogOrder(
+                    merged.values.sortedBy { it.order }.map { it.key },
+                    embedded.mapValues { it.value.order },
+                )
+                val all = merged + embedded
+                keys.mapIndexed { index, key -> key to all.getValue(key).copy(order = index) }.toMap()
+            }
             normalizePreferences()
         }
         hasLoaded = true

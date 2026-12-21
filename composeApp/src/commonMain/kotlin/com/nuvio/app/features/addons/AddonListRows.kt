@@ -1,5 +1,6 @@
 package com.nuvio.app.features.addons
 
+import com.nuvio.app.features.streamgram.localOrderKey
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,6 +99,6 @@ private fun moveAddonListRowStep(url: String?, direction: Int): Boolean {
         // Two addons swapped places: that is the synced addon order.
         moved.addonUrls != addonUrls -> from >= 0 && AddonRepository.moveAddon(from, from + direction)
         // Built-in Usenet and an addon swapped: only its place, kept on this device, changes.
-        else -> UsenetRepository.updateSources { it.copy(addonsAbove = moved.addonsAbove) }.isSuccess
+        else -> UsenetRepository.updateSources { it.copy(addonsAbove = moved.addonsAbove.map(::localOrderKey)) }.isSuccess
     }
 }

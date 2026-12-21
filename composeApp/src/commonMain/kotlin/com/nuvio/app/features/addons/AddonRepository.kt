@@ -2,6 +2,7 @@ package com.nuvio.app.features.addons
 
 import co.touchlab.kermit.Logger
 import kotlin.concurrent.Volatile
+import com.nuvio.app.features.streamgram.withEmbeddedAddon
 import com.nuvio.app.features.streamgram.EmbeddedStreamGramRegistry
 import com.nuvio.app.features.streamgram.isEmbeddedStreamGramUrl
 import com.nuvio.app.core.auth.AuthRepository
@@ -86,7 +87,12 @@ object AddonRepository {
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         _uiState.update { current ->
             if (current.addons.any { it.manifestUrl == manifestUrl }) current
-            else current.copy(addons = current.addons + ManagedAddon(manifestUrl = manifestUrl, manifest = manifest))
+            else current.copy(
+                addons = current.addons.withEmbeddedAddon(
+                    ManagedAddon(manifestUrl = manifestUrl, manifest = manifest),
+                    AddonStorage.loadStreamGramPosition(currentProfileId),
+                ),
+            )
         }
     }
 
@@ -312,6 +318,8 @@ object AddonRepository {
             current.copy(addons = reordered)
         }
         if (!changed) return false
+        val position = _uiState.value.addons.indexOfFirst { isDeviceLocalStreamGramAddon(it.manifestUrl) }
+        if (position >= 0) AddonStorage.saveStreamGramPosition(currentProfileId, position)
         persist()
         pushToServer()
         return true

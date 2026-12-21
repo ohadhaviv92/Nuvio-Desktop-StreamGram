@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home
 
+import com.nuvio.app.features.streamgram.catalogOwnerId
 import com.nuvio.app.core.i18n.localizedMediaTypeLabel
 import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.AddonManifest
@@ -51,7 +52,7 @@ fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDef
             .filter { catalog -> catalog.extra.none { it.isRequired } }
             .map { catalog ->
                 HomeCatalogDefinition(
-                    key = "${manifest.id}:${catalog.type}:${catalog.id}",
+                    key = "${catalogOwnerId(addon.manifestUrl, manifest.id)}:${catalog.type}:${catalog.id}",
                     defaultTitle = runBlocking {
                         getString(
                             Res.string.home_catalog_default_title,

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.usenet
 
+import com.nuvio.app.features.streamgram.localOrderKey
+
 /**
  * Where built-in Usenet sits among the installed addons. Its place is kept with the
  * device-local Usenet sources, never in the synced addon order, as the addons placed above
@@ -38,5 +40,5 @@ object BuiltInUsenetOrder {
         return Move(combined.filterNotNull(), combined.subList(0, usenetAt).filterNotNull())
     }
 
-    private fun key(url: String) = url.trim().trimEnd('/').lowercase()
+    private fun key(url: String) = localOrderKey(url).trim().trimEnd('/').lowercase()
 }

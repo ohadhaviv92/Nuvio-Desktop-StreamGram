@@ -24,6 +24,13 @@ internal actual object AddonStorage {
     private val store = DesktopStorage.store("nuvio_addons")
     private val json = Json { ignoreUnknownKeys = true }
 
+    actual fun loadStreamGramPosition(profileId: Int): Int? =
+        store.getInt("streamgram_position_$profileId")
+
+    actual fun saveStreamGramPosition(profileId: Int, position: Int) {
+        store.putInt("streamgram_position_$profileId", position)
+    }
+
     actual fun loadInstalledAddonUrls(profileId: Int): List<String> =
         store.getString("installed_addon_urls_$profileId")
             ?.let { payload -> runCatching { json.decodeFromString<List<String>>(payload) }.getOrNull() }

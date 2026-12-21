@@ -1,5 +1,6 @@
 package com.nuvio.app.features.search
 
+import com.nuvio.app.features.streamgram.catalogOwnerId
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.i18n.localizedMediaTypeLabel
 import com.nuvio.app.features.addons.AddonCatalog
@@ -461,7 +462,7 @@ object SearchRepository {
                 .map { catalog ->
                     val genreExtra = catalog.genreExtra()
                     DiscoverCatalogOption(
-                        key = "${manifest.id}:${catalog.type}:${catalog.id}",
+                        key = "${catalogOwnerId(addon.manifestUrl, manifest.id)}:${catalog.type}:${catalog.id}",
                         addonName = addon.displayTitle,
                         manifestUrl = addon.manifestUrl,
                         type = catalog.type,

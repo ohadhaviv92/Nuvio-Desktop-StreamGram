@@ -29,6 +29,13 @@ actual object AddonStorage {
     private const val addonUrlsKey = "installed_manifest_urls"
     private const val addonEnabledStatesKey = "installed_manifest_enabled_states"
 
+    actual fun loadStreamGramPosition(profileId: Int): Int? =
+        NSUserDefaults.standardUserDefaults.stringForKey("streamgram_position_$profileId")?.toIntOrNull()
+
+    actual fun saveStreamGramPosition(profileId: Int, position: Int) {
+        NSUserDefaults.standardUserDefaults.setObject(position.toString(), forKey = "streamgram_position_$profileId")
+    }
+
     actual fun loadInstalledAddonUrls(profileId: Int): List<String> =
         NSUserDefaults.standardUserDefaults
             .stringForKey("${addonUrlsKey}_$profileId")
