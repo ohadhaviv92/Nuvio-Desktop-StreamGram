@@ -131,7 +131,7 @@ and click **Run workflow** on the default `Dev` branch.
   artifacts. Does not create a release or a tag.
 - **draft**: build all platforms and create a draft GitHub release.
 - **publish**: build all platforms and publish a GitHub release.
-- **Bundle credentials**: include Telegram/TMDB values from the three optional
+- **Bundle credentials**: include Telegram/TMDB values from the three
   repository secrets; missing or invalid inputs fail before packaging.
 - **Show masked bundled credential fields**: show masked fields in setup.
 
@@ -144,7 +144,7 @@ Required repository secret:
 - `NUVIO_DESKTOP_LOCAL_PROPERTIES_BASE64`: base64 of the public backend client
   properties above, plus any optional app integration keys.
 
-Optional configured-build secrets:
+Required secrets for automatic releases and manually configured builds:
 
 - `STREAMGRAM_TELEGRAM_API_ID`
 - `STREAMGRAM_TELEGRAM_API_HASH`
@@ -163,7 +163,7 @@ git tag -a streamgram-desktop-v<VERSION_NAME> -m 'Nuvio StreamGram Desktop <VERS
 git push origin streamgram-desktop-v<VERSION_NAME>
 ```
 
-Tag builds publish unconfigured packages for all platforms. Hyphenated versions
+Tag pushes and scheduled releases publish configured packages for all platforms. Hyphenated versions
 are prereleases. Manual configured builds can add configured assets to the same
 version only from the exact same source commit. Reruns replace matching assets
 only when the existing tag's commit and release visibility match. They never
@@ -232,12 +232,13 @@ GitHub releases marked as prereleases are excluded. A tag such as
 
 The sync skips commits already in `Dev`. For a new release it merges the exact
 upstream tag, keeps the fork's entire `.github/workflows` directory, and checks
-that the desktop version matches the tag and the version code increased.
+that the desktop version matches the tag and the upstream version code increased.
+If the fork already used that code, the installer gets the next available code.
 Review upstream workflow changes separately when packaging requirements change.
 
 The sync pushes the merge and `streamgram-desktop-v<VERSION_NAME>` tag together,
 then starts **Build Nuvio StreamGram Desktop** at that tag. The build uses the
-existing backend secret and leaves Telegram/TMDB credentials out. Only a
+backend and Telegram/TMDB secrets. Anyone can extract the bundled keys. Only a
 successful full build publishes installers. The merge and tag remain if it fails.
 
 - For a merge conflict or invalid version, the sync stops before pushing.
