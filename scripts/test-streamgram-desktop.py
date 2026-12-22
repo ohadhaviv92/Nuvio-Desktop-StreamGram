@@ -44,11 +44,26 @@ class EmbeddedServerTest(unittest.TestCase):
                 self.process.stdin.close()
         self.temp.cleanup()
 
-    def launch(self, account=''):
-        self.process = subprocess.Popen([str(RESOURCES / ('node.exe' if os.name == 'nt' else 'node')), str(RESOURCES / 'desktop-bootstrap.cjs')],
+    def launch(self, account='', *, check_telegram=False):
+        # Exercise the packaged checkTelegramConnection without contacting Telegram.
+        stub = self.home / 'client.cjs'
+        stub.write_text("""
+const { TelegramNestService } = require(process.cwd() + '/server/dist/modules/telegram/telegram.service.js');
+TelegramNestService.prototype.getClientForUser = async (token, session) => ({
+    connected: session === 'synthetic-not-a-session',
+    getMe: async () => {
+        if (token !== 'synthetic-account-two') throw new Error('expired session');
+        return {};
+    }
+});
+""")
+        args = ['--require', str(stub)] if check_telegram else []
+        self.process = subprocess.Popen([str(RESOURCES / ('node.exe' if os.name == 'nt' else 'node')),
+            *args, str(RESOURCES / 'desktop-bootstrap.cjs')],
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             cwd=RESOURCES, env={**os.environ, 'NUVIO_SG_DATA': str(self.home), 'NUVIO_SG_PORT': str(self.port),
-                'NUVIO_SG_NONCE': self.nonce, 'NUVIO_SG_LAN': '0', 'STREAMGRAM_ADDON_ACCOUNT_TOKEN': account})
+                'NUVIO_SG_CHECK_TELEGRAM': '1' if check_telegram else '0', 'NUVIO_SG_NONCE': self.nonce,
+                'NUVIO_SG_LAN': '0', 'STREAMGRAM_ADDON_ACCOUNT_TOKEN': account})
 
     def state(self, expected):
         deadline = time.monotonic() + 30
@@ -83,10 +98,33 @@ class EmbeddedServerTest(unittest.TestCase):
         (data / 'config.json').write_text(json.dumps({'users': {token: {'token': token, 'phone': '+10000001234',
             'sessionString': 'synthetic-not-a-session'} for token in tokens}}))
 
+    def test_startup_checks_only_the_selected_account(self):
+        tokens = ['synthetic-account-one', 'synthetic-account-two']
+        self.seed(tokens)
+        config = self.home / 'data/config.json'
+        config.write_text(json.dumps({**json.loads(config.read_text()), 'telegram': {'apiId': 123, 'apiHash': 'a' * 32}}))
+        for account, expected in [('', 'skipped'), ('missing', 'skipped'), (tokens[0], 'failed'),
+                                  (tokens[1], 'connected'), ('', 'connected')]:
+            if not account and expected == 'connected':
+                data = json.loads(config.read_text())
+                del data['users'][tokens[0]]
+                config.write_text(json.dumps(data))
+            self.nonce = str(uuid.uuid4())
+            self.launch(account, check_telegram=True)
+            state = self.state('running')
+            deadline = time.monotonic() + 5
+            while state['telegramStartup'] == 'pending' and time.monotonic() < deadline:
+                time.sleep(.1)
+                state = self.state('running')
+            self.assertEqual(state['telegramStartup'], expected)
+            self.assertNotIn('synthetic-not-a-session', json.dumps(state))
+            self.stop()
+
     def test_setup_health_parent_exit_and_restart_preserves_configuration(self):
         self.seed([])
-        self.launch()
+        self.launch(check_telegram=True)
         self.assertEqual(self.state('running')['addonStatus'], 'no-account')
+        self.assertEqual(self.state('running')['telegramStartup'], 'skipped')
         self.assertEqual(json.loads(self.get('/health'))['status'], 'healthy')
         self.assertIn(b'<!doctype html>', self.get('/').lower())
         self.assertTrue((self.home / 'data/config.json').exists())

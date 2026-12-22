@@ -39,6 +39,7 @@ data class EmbeddedStreamGramState(
     val error: String? = null,
     val addonError: String? = null,
     val addonInstalled: Boolean = false,
+    val telegramStartup: String = "pending",
     val addonStatus: String = "no-account",
     val accounts: List<StreamGramAccount> = emptyList(),
     val selectedAccount: String = "",
@@ -81,11 +82,11 @@ object EmbeddedStreamGramRegistry {
 
     fun publish(enabled: Boolean, useAddon: Boolean, lanEnabled: Boolean, phase: String,
                 version: String, diagnostics: String, error: String?, addonStatus: String,
-                accountsJson: String, selectedAccount: String, manifestUrl: String?) {
+                accountsJson: String, selectedAccount: String, manifestUrl: String?, telegramStartup: String = "skipped") {
         val accounts = runCatching { json.decodeFromString<List<StreamGramAccount>>(accountsJson) }.getOrDefault(emptyList())
         _state.update { it.copy(supported = true, enabled = enabled, useAddon = useAddon,
             lanEnabled = lanEnabled, phase = phase, version = version, diagnostics = diagnostics,
-            error = error, addonStatus = addonStatus, accounts = accounts, selectedAccount = selectedAccount) }
+            error = error, telegramStartup = telegramStartup, addonStatus = addonStatus, accounts = accounts, selectedAccount = selectedAccount) }
         requestedManifest.value = manifestUrl.takeIf { enabled && useAddon && phase == "running" }
     }
 

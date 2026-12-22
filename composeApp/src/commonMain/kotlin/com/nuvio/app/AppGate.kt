@@ -220,6 +220,8 @@ internal fun AppGate(
                 scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f,
         )
     }
+    val waitingForTelegram by com.nuvio.app.features.streamgram.StreamGramStartup.pending.collectAsStateWithLifecycle()
+    val launchPending = introPending || waitingForTelegram
     val externalMainContentReady = if (!renderMainContent && appGateController != null) {
         val ready by appGateController.mainContentReady.collectAsStateWithLifecycle()
         ready
@@ -321,12 +323,12 @@ internal fun AppGate(
         renderMainContent,
         gateScreen,
         externalMainContentReady,
-        introPending,
+        launchPending,
         onMainContentVisibleChanged,
     ) {
         if (!renderMainContent) {
             onMainContentVisibleChanged?.invoke(
-                gateScreen == AppGateScreen.Main.name && externalMainContentReady && !introPending,
+                gateScreen == AppGateScreen.Main.name && externalMainContentReady && !launchPending,
             )
         }
     }
@@ -492,7 +494,7 @@ internal fun AppGate(
     }
 
     val mainContentReady = if (renderMainContent) renderedContentReady else externalMainContentReady
-    val launchScreenVisible = introPending || when (gateScreen) {
+    val launchScreenVisible = launchPending || when (gateScreen) {
         AppGateScreen.Loading.name, AppGateScreen.ProfileSelection.name -> true
         AppGateScreen.Main.name -> profileSelectionLoading || !mainContentReady
         else -> false
@@ -504,7 +506,7 @@ internal fun AppGate(
     var launchScreenShowsProfiles by remember { mutableStateOf(false) }
     if (launchScreenVisible) {
         launchScreenShowsProfiles =
-            !introPending && gateScreen == AppGateScreen.ProfileSelection.name && !profileSelectionLoading
+            !launchPending && gateScreen == AppGateScreen.ProfileSelection.name && !profileSelectionLoading
     }
 
     LaunchedEffect(
@@ -529,7 +531,7 @@ internal fun AppGate(
     val showAuth = gateScreen == AppGateScreen.Auth.name
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
-            targetState = if (introPending && showAuth) AppGateScreen.Loading.name else gateScreen,
+            targetState = if (launchPending && showAuth) AppGateScreen.Loading.name else gateScreen,
             label = "app_gate",
             transitionSpec = {
                 val enter = if (targetState == AppGateScreen.Main.name) {
@@ -649,10 +651,10 @@ internal fun AppGate(
                         ?.let { index -> profileState.profiles.firstOrNull { it.profileIndex == index } }
                     ?: profileState.activeProfile
                     ?: profileState.profiles.firstOrNull(),
-                backdropVisible = !introPending && !showAuth && gateScreen != AppGateScreen.Loading.name,
+                backdropVisible = !launchPending && !showAuth && gateScreen != AppGateScreen.Loading.name,
                 backdropColor = hoveredProfileColor,
                 showProfiles = launchScreenShowsProfiles,
-                playIntro = introPending,
+                playIntro = launchPending,
                 onIntroFinished = { introPending = false },
                 onLoadingShown = ::completeProfileSelection,
                 modifier = Modifier.fillMaxSize(),

@@ -20,6 +20,7 @@ private data class DesktopServerState(
     val version: String = "", val node: String = "", val rssMiB: Int = 0,
     val startupSeconds: Double = 0.0, val updatedAt: Long = 0,
     val error: String? = null, val addonStatus: String = "no-account",
+    val telegramStartup: String = "pending",
     val manifestUrl: String? = null, val accounts: List<StreamGramAccount> = emptyList(),
 )
 
@@ -41,7 +42,7 @@ internal object DesktopStreamGramHost : EmbeddedStreamGramNativeBridge {
     private var selected = ""
     private var last = DesktopServerState()
 
-    fun initialize() {
+    fun initialize(launchedAt: kotlin.time.TimeMark = kotlin.time.TimeSource.Monotonic.markNow()) {
         EmbeddedStreamGramRegistry.register(this)
         enabled = store.getBoolean("enabled") ?: false
         useAddon = store.getBoolean("useAddon") ?: true
@@ -49,7 +50,10 @@ internal object DesktopStreamGramHost : EmbeddedStreamGramNativeBridge {
         selected = store.getString("account") ?: ""
         publish(last)
         Runtime.getRuntime().addShutdownHook(Thread({ shutdown() }, "streamgram-shutdown"))
-        if (enabled) scope.launch { lock.withLock { start() } }
+        if (enabled && useAddon) {
+            StreamGramStartup.begin(scope, EmbeddedStreamGramRegistry.state, launchedAt)
+        }
+        if (enabled) scope.launch { lock.withLock { start(checkTelegram = useAddon) } }
     }
 
     override fun setEnabled(enabled: Boolean) { scope.launch { lock.withLock {
@@ -97,7 +101,7 @@ internal object DesktopStreamGramHost : EmbeddedStreamGramNativeBridge {
             .onFailure { lock.withLock { publish(last.copy(error = "Could not open bundled notices. See STREAMGRAM-DESKTOP.md in the source repository.")) } }
     } }
 
-    private fun start() {
+    private fun start(checkTelegram: Boolean = false) {
         if (process?.isAlive == true) return
         try {
             home.mkdirs()
@@ -121,6 +125,7 @@ internal object DesktopStreamGramHost : EmbeddedStreamGramNativeBridge {
             builder.environment().apply {
                 // Do not let external Node injection/config override the bundled runtime.
                 remove("NODE_OPTIONS"); remove("NODE_PATH")
+                put("NUVIO_SG_CHECK_TELEGRAM", if (checkTelegram) "1" else "0")
                 put("NUVIO_SG_DATA", home.absolutePath)
                 put("NUVIO_SG_NONCE", nonce)
                 put("NUVIO_SG_LAN", if (lan) "1" else "0")
@@ -173,7 +178,7 @@ internal object DesktopStreamGramHost : EmbeddedStreamGramNativeBridge {
         EmbeddedStreamGramRegistry.publish(enabled, useAddon, lan, state.phase, state.version.ifBlank { "1.2.0" },
             "StreamGram ${state.version.ifBlank { "1.2.0" }} · Node ${state.node}\nStartup: ${state.startupSeconds}s · Server memory: ${state.rssMiB} MiB",
             state.error, state.addonStatus, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StreamGramAccount.serializer()), state.accounts), selected,
-            manifest.takeIf { process?.isAlive == true })
+            manifest.takeIf { process?.isAlive == true }, state.telegramStartup)
     }
 
     private fun stop() {

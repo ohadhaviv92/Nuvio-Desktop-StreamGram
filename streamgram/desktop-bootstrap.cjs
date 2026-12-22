@@ -49,6 +49,26 @@ function snapshot() {
   } catch {}
   return { addonStatus: addon.status, manifestUrl, accounts };
 }
+// Decide before loading Nest so first-time users don't wait for HTTP startup.
+function startupAccount() {
+  if (process.env.NUVIO_SG_CHECK_TELEGRAM !== '1') return null;
+  try {
+    const { telegram, users } = JSON.parse(fs.readFileSync(path.join(home, 'data/config.json'), 'utf8'));
+    if (!(Number(telegram?.apiId || process.env.TELEGRAM_API_ID) > 0) ||
+        !(telegram?.apiHash?.trim() || process.env.TELEGRAM_API_HASH?.trim())) return null;
+    const accounts = Object.values(users || {}).filter(user => user.token && user.sessionString);
+    const selected = process.env.STREAMGRAM_ADDON_ACCOUNT_TOKEN;
+    return selected ? accounts.find(user => user.token === selected) : accounts.length === 1 ? accounts[0] : null;
+  } catch { return null; }
+}
+async function checkStartupConnection(load, account) {
+  let connected = false;
+  try {
+    const { TelegramNestService } = load('./dist/modules/telegram/telegram.service.js');
+    connected = await app.get(TelegramNestService).checkTelegramConnection(account.token, account.sessionString);
+  } catch { /* A failed probe must not stop the local server. */ }
+  if (!closing) publish({ telegramStartup: connected ? 'connected' : 'failed' });
+}
 function healthy() {
   return new Promise(resolve => {
     if (!app?.getHttpServer().listening) return resolve(false);
@@ -84,13 +104,19 @@ async function initialize() {
     HOST: process.env.NUVIO_SG_LAN === '1' ? '0.0.0.0' : '127.0.0.1',
     PORT: String(port), PUBLIC_URL: `http://127.0.0.1:${port}`,
   });
-  publish({ phase: 'starting', manifestUrl: null });
+  const account = startupAccount();
+  publish({ phase: 'starting', manifestUrl: null, telegramStartup: account ? 'pending' : 'skipped' });
   const load = createRequire(path.join(__dirname, 'server/package.json'));
   const { startStreamGram } = load('./dist/bootstrap.js');
   app = await startStreamGram({ embedded: true });
   if (closing) { await app.close(); return; }
   if (!await healthy()) throw new Error('Health check failed');
   publish({ phase: 'running', startupSeconds: Math.round((performance.now() - began) / 10) / 100, ...snapshot() });
+  if (account && state.manifestUrl && state.addonStatus === 'ready') {
+    void checkStartupConnection(load, account);
+  } else if (account) {
+    publish({ telegramStartup: 'skipped' });
+  }
   let checking = false;
   timer = setInterval(async () => {
     if (checking || closing) return;

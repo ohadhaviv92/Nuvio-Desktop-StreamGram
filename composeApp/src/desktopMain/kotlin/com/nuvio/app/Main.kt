@@ -61,6 +61,7 @@ private const val MacosDarkAquaAppearance = "NSAppearanceNameDarkAqua"
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
+    val launchedAt = kotlin.time.TimeSource.Monotonic.markNow()
     if (args.size == 2 && args[0] == "--streamgram-smoke") {
         System.setProperty("nuvio.streamgram.smokeDataDir", java.nio.file.Paths.get(args[1]).toAbsolutePath().toString())
         com.nuvio.app.features.streamgram.DesktopStreamGramHost.initialize()
@@ -100,7 +101,7 @@ fun main(args: Array<String>) {
     AppIconRepository.ensureLoaded()
     AutoSyncPreferencesDesktop.initialize()
     DiscordPresenceManager.start()
-    com.nuvio.app.features.streamgram.DesktopStreamGramHost.initialize()
+    com.nuvio.app.features.streamgram.DesktopStreamGramHost.initialize(launchedAt)
 
     application {
         val appIconState by AppIconRepository.state.collectAsState()
