@@ -6,6 +6,7 @@ import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.enabledAddons
+import com.nuvio.app.features.addons.requiredGenreDefault
 import com.nuvio.app.features.catalog.supportsPagination
 import com.nuvio.app.features.servers.ServerCatalog
 import kotlinx.coroutines.runBlocking
@@ -24,6 +25,8 @@ data class HomeCatalogDefinition(
     val supportsPagination: Boolean,
     val descriptorSignature: String,
     val serverConnectionId: String? = null,
+    /** Genre sent with Home requests, from the manifest default of a required `genre` extra. */
+    val genre: String? = null,
 ) {
     val cacheKey: String
         get() = "$key|$descriptorSignature"
@@ -49,7 +52,7 @@ fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDef
         addon to manifest
     }.flatMap { (addon, manifest) ->
         manifest.catalogs
-            .filter { catalog -> catalog.extra.none { it.isRequired } }
+            .filter { catalog -> catalog.shouldShowOnHome() }
             .map { catalog ->
                 HomeCatalogDefinition(
                     key = "${catalogOwnerId(addon.manifestUrl, manifest.id)}:${catalog.type}:${catalog.id}",
@@ -67,6 +70,7 @@ fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDef
                     catalogId = catalog.id,
                     supportsPagination = catalog.supportsPagination(),
                     descriptorSignature = buildHomeCatalogDescriptorSignature(addon, manifest, catalog),
+                    genre = catalog.requiredGenreDefault(),
                 )
             }
     }.distinctBy(HomeCatalogDefinition::key) + ServerCatalog.homeDefinitions()
@@ -142,7 +146,10 @@ private class CatalogDescriptorSignature {
             add(extra.isRequired)
             extra.options.forEach(::add)
             add(extra.optionsLimit)
+            add(extra.defaultValue)
         }
+        catalog.extraRequired.forEach(::add)
+        add(catalog.showInHome?.let { if (it) 1 else 0 })
     }
 
     fun value(): String = hash.toULong().toString(16)
