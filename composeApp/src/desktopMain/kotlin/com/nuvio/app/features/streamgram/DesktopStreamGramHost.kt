@@ -42,6 +42,27 @@ internal object DesktopStreamGramHost : EmbeddedStreamGramNativeBridge {
     private var selected = ""
     private var last = DesktopServerState()
 
+    /** Runs `--streamgram-smoke <dir>` headlessly and returns true when handled. */
+    fun handleSmokeArgs(args: Array<String>): Boolean {
+        if (args.size != 2 || args[0] != "--streamgram-smoke") return false
+        System.setProperty("nuvio.streamgram.smokeDataDir", java.nio.file.Paths.get(args[1]).toAbsolutePath().toString())
+        initialize()
+        try {
+            setEnabled(true)
+            runBlocking {
+                withTimeout(65_000) {
+                    val state = EmbeddedStreamGramRegistry.state
+                    while (state.value.phase !in listOf("running", "failed")) delay(100)
+                    check(state.value.phase == "running") { state.value.error ?: "StreamGram startup failed" }
+                }
+            }
+            println("Packaged desktop host started StreamGram successfully.")
+        } finally {
+            shutdown()
+        }
+        return true
+    }
+
     fun initialize(launchedAt: kotlin.time.TimeMark = kotlin.time.TimeSource.Monotonic.markNow()) {
         EmbeddedStreamGramRegistry.register(this)
         enabled = store.getBoolean("enabled") ?: false
