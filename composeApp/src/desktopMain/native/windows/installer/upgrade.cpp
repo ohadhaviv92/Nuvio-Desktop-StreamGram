@@ -1,19 +1,37 @@
 #include <windows.h>
 #include <msiquery.h>
+#include <cstdlib>
+#include <cwchar>
 
 namespace {
-constexpr wchar_t productKey[] = L"SOFTWARE\\Nuvio Media\\Nuvio";
-constexpr wchar_t cleanupValue[] = L"RM_RF48431AECBD69377EA800D62616352F20";
+constexpr wchar_t productKey[] = L"SOFTWARE\\Nuvio Media\\NuvioStreamGram";
+constexpr wchar_t cleanupPrefix[] = L"RM_RF";
 
 LSTATUS disableCleanup(HKEY product, const wchar_t* version) {
     HKEY key;
     auto result = RegOpenKeyExW(product, version, 0, KEY_QUERY_VALUE | KEY_SET_VALUE | KEY_WOW64_64KEY, &key);
     if (result != ERROR_SUCCESS) return result;
 
-    result = RegDeleteValueW(key, cleanupValue);
-    if (result == ERROR_SUCCESS || result == ERROR_FILE_NOT_FOUND) {
-        const auto check = RegQueryValueExW(key, cleanupValue, nullptr, nullptr, nullptr, nullptr);
-        result = check == ERROR_FILE_NOT_FOUND ? ERROR_SUCCESS : ERROR_ACCESS_DENIED;
+    for (DWORD index = 0; ; ) {
+        wchar_t name[256];
+        DWORD size = ARRAYSIZE(name);
+        result = RegEnumValueW(key, index, name, &size, nullptr, nullptr, nullptr, nullptr);
+        if (result == ERROR_NO_MORE_ITEMS) {
+            result = ERROR_SUCCESS;
+            break;
+        }
+        if (result != ERROR_SUCCESS) break;
+        if (wcsncmp(name, cleanupPrefix, ARRAYSIZE(cleanupPrefix) - 1) == 0) {
+            result = RegDeleteValueW(key, name);
+            if (result != ERROR_SUCCESS && result != ERROR_FILE_NOT_FOUND) break;
+            const auto check = RegQueryValueExW(key, name, nullptr, nullptr, nullptr, nullptr);
+            if (check != ERROR_FILE_NOT_FOUND) {
+                result = ERROR_ACCESS_DENIED;
+                break;
+            }
+            continue;
+        }
+        ++index;
     }
     RegCloseKey(key);
     return result;

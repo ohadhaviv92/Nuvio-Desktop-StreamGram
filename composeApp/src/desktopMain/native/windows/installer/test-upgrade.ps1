@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$Msi)
 
 $ErrorActionPreference = 'Stop'
-$subkey = 'SOFTWARE\Nuvio Media\Nuvio'
+$subkey = 'SOFTWARE\Nuvio Media\NuvioStreamGram'
 $registry = "HKLM:\$subkey"
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or (Test-Path -LiteralPath $registry)) {
     throw 'This test requires a clean GitHub-hosted Windows runner.'
@@ -9,9 +9,9 @@ if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or (Test-Path -LiteralPath $reg
 
 $root = Join-Path $env:RUNNER_TEMP "MSI test $([guid]::NewGuid())"
 $inputDir = New-Item -ItemType Directory -Path "$root\input"
-$target = "$root\Program Files\Nuvio"
-$cleanup = 'RM_RF48431AECBD69377EA800D62616352F20'
-$upgradeCode = '395990ee-9b8a-3548-922c-e7a23a495b8d'
+$target = "$root\Program Files\NuvioStreamGram"
+$cleanupPrefix = 'RM_RF'
+$upgradeCode = '0f024db0-ffcb-45c4-ab44-1f26660c3da7'
 
 function Invoke-Installer($Operation, $Package, $Name, $Destination = '', $Expected = 0) {
     $log = "$root\$Name.log"
@@ -62,14 +62,15 @@ function Test-BlockedUpgrade($Version) {
 if ($LASTEXITCODE) { throw 'Could not create fixture JAR' }
 
 foreach ($version in '1.1.1', '1.1.44') {
-    & jpackage --type msi --input $inputDir.FullName --dest $root --name Nuvio --vendor 'Nuvio Media' `
+    & jpackage --type msi --input $inputDir.FullName --dest $root --name NuvioStreamGram --vendor 'Nuvio Media' `
         --app-version $version --main-jar legacy.jar --main-class Legacy --add-modules java.base `
         --win-upgrade-uuid $upgradeCode --win-dir-chooser
     if ($LASTEXITCODE) { throw "Could not create legacy $version fixture" }
 
     $previous = if ($version -eq '1.1.1') { $target } else { "$root\Software" }
-    Invoke-Installer /i "$root\Nuvio-$version.msi" "install-$version" $previous
-    $saved = Get-ItemPropertyValue -LiteralPath "$registry\$version" -Name $cleanup
+    Invoke-Installer /i "$root\NuvioStreamGram-$version.msi" "install-$version" $previous
+    $cleanup = (Get-Item -LiteralPath "$registry\$version").Property | Where-Object { $_ -like "$cleanupPrefix*" } | Select-Object -First 1
+    $saved = if ($cleanup) { Get-ItemPropertyValue -LiteralPath "$registry\$version" -Name $cleanup } else { '' }
     if ($saved.TrimEnd('\') -ne $previous -or !(Test-Path "$previous\app\legacy.jar")) {
         throw 'Legacy installer did not register the expected recursive cleanup path'
     }
@@ -98,16 +99,16 @@ foreach ($version in '1.1.1', '1.1.44') {
         $lock.Dispose()
     }
     Assert-Preserved $files
-    if (Get-ChildItem -LiteralPath $registry | Where-Object { $_.Property -contains $cleanup }) {
+    if (Get-ChildItem -LiteralPath $registry | Where-Object { $_.Property | Where-Object { $_ -like "$cleanupPrefix*" } }) {
         throw 'Upgrade left a recursive cleanup path registered'
     }
-    if ((Test-Path "$previous\app\legacy.jar") -or !(Test-Path "$target\Nuvio.exe")) {
+    if ((Test-Path "$previous\app\legacy.jar") -or !(Test-Path "$target\NuvioStreamGram.exe")) {
         throw 'Upgrade did not replace the previous application'
     }
     $extra = "$target\app\unrelated.txt"
     [IO.File]::WriteAllText($extra, 'keep')
     Invoke-Installer /x $Msi "remove-$version"
     Assert-Preserved ($files + $extra)
-    if (Test-Path "$target\Nuvio.exe") { throw 'Uninstall left the application installed' }
+    if (Test-Path "$target\NuvioStreamGram.exe") { throw 'Uninstall left the application installed' }
     Write-Host "Upgrade and uninstall from $version preserved all unrelated files"
 }
